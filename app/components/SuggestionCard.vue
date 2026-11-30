@@ -34,7 +34,7 @@
     }
     return {
       formula: `(${formatCents(e.revenueCents)} − ${formatCents(e.previousRevenueCents)}) ÷ ${formatCents(e.previousRevenueCents)} × 100 = ${percent(e.revenueChangePercent)}.`,
-      criterion: `Queda de pelo menos ${percent(e.thresholdPercent)}, com no mínimo ${e.minimumSales} registros de venda em cada semana e receita anterior de ${formatCents(e.minimumPreviousRevenueCents)}.`,
+      criterion: `Queda de pelo menos ${percent(e.thresholdPercent)}, com no mínimo ${e.minimumSales} registros de venda em cada semana e receita de pelo menos ${formatCents(e.minimumPreviousRevenueCents)} na semana anterior. Esse mínimo de receita é experimental e evita comparar semanas com receita anterior muito pequena.`,
     }
   })
   const recordLinks = computed<{ label: string; href: string }[]>(() => {
@@ -112,7 +112,7 @@
         number('Receita anterior', e.previousRevenueCents, true)
         number('Registros de venda anteriores', e.previousSaleCount)
         number('Variação da receita (%)', e.revenueChangePercent)
-        number('Base anterior mínima', e.minimumPreviousRevenueCents, true)
+        number('Receita mínima da semana anterior', e.minimumPreviousRevenueCents, true)
       }
     }
     return rows

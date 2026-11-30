@@ -185,6 +185,11 @@ describe('sugestões com evidência e abstenção', () => {
         assert.match(wrapper.text(), /Comparação: 2026-10-01 a 2026-10-07/)
         assert.match(wrapper.text(), /-25/)
         assert.match(wrapper.get('.calculation-formula').text(), /750,00.*1\.000,00.*-25%/)
+        assert.match(
+          wrapper.get('.evidence').text(),
+          /Receita mínima da semana anterior\s*R\$\s100,00/,
+        )
+        assert.match(wrapper.get('.insight-calculation').text(), /mínimo de receita é experimental/)
         assert.equal(wrapper.findAll('nav a').length, 2)
         assert.match(
           wrapper.findAll('nav a')[1]?.attributes('href') ?? '',

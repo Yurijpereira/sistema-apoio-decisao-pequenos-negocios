@@ -309,7 +309,8 @@ describe('situação explícita das três análises', () => {
     assert.equal(result.analyses[1]?.status, 'insufficient-data')
     assert.match(result.analyses[1]?.reason ?? '', /despesas registradas/)
     assert.equal(result.analyses[2]?.status, 'insufficient-data')
-    assert.match(result.analyses[2]?.reason ?? '', /100,00/)
+    assert.match(result.analyses[2]?.reason ?? '', /semana anterior foi de R\$\s99,99/)
+    assert.match(result.analyses[2]?.reason ?? '', /mínimo experimental é R\$\s100,00/)
   })
   it('diferencia despesa zero registrada de ausência de despesas e mantém queda de 100% com três vendas', () => {
     const data = input()

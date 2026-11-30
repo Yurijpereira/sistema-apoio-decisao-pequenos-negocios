@@ -119,7 +119,7 @@ export function assessAnalyses(
     revenue = item(
       2,
       'insufficient-data',
-      `A receita anterior precisa atingir a base mínima experimental de ${formatCents(MINIMUM_PREVIOUS_REVENUE_CENTS)}. A base atual é insuficiente para esta comparação.`,
+      `A receita registrada na semana anterior foi de ${formatCents(input.previous.revenueCents)}. Para comparar as semanas, o mínimo experimental é ${formatCents(MINIMUM_PREVIOUS_REVENUE_CENTS)} na semana anterior. Confira as vendas desse período.`,
     )
   } else {
     revenue = hasAlert('SALES_DROP')
