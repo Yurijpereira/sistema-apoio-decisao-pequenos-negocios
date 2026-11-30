@@ -227,19 +227,21 @@ A arquitetura é uma **aplicação única organizada em camadas**. A interface V
 executa no navegador e chama as APIs Nitro do mesmo projeto Nuxt. O PostgreSQL é
 o banco separado, executado localmente pelo Docker Compose.
 
-```mermaid
-flowchart LR
-    UI["Interface Vue<br/>app/"] -->|"HTTP /api"| API
-    subgraph NUxt["Backend da aplicação Nuxt / Node.js"]
-        API["Endpoints Nitro<br/>Acesso local e validação"] --> S["Serviços"]
-        S <-->|"Consultas e gravações"| P["Prisma"]
-        S -->|"Dados agregados"| M["Motor de decisão"]
-        M -->|"Relatório calculado"| S
-        S -->|"Resultado"| API
-    end
-    P <-->|"SQL"| DB[("PostgreSQL local")]
-    API -->|"Resposta JSON"| UI
-```
+![Arquitetura do VisãoAtiva: Interface Vue, API Nitro e Serviços; os serviços acessam o PostgreSQL pelo Prisma ORM e chamam o Motor de Sugestões.](.github/assets/architecture.png)
+
+#### Fluxo por método e operação
+
+Na tabela, **Banco** representa o PostgreSQL, acessado pelo Prisma ORM.
+
+| Método e operação | Fluxo |
+| --- | --- |
+| GET — consulta de registros | Interface → API → Serviço → Banco |
+| POST — cadastro | Interface → API → Serviço → Banco |
+| PUT — atualização | Interface → API → Serviço → Banco |
+| GET — sugestões | Interface → API → Serviço → Banco → Serviço → Motor |
+
+Após o processamento, as respostas retornam à interface através do serviço e da
+API. Nas sugestões, o retorno é **Motor → Serviço → API → Interface**.
 
 No fluxo de sugestões, o serviço consulta o banco pelo Prisma, prepara os dados
 e chama o motor. O motor recebe valores e datas explícitos, sem acessar banco,
