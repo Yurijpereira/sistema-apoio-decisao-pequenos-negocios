@@ -3,7 +3,7 @@
 Protótipo local de apoio à decisão para pequenos negócios, com foco em sugestões
 explicáveis baseadas em produtos, vendas e despesas.
 
-Documentação técnica: [Wiki do VisãoAtiva](https://github.com/Yurijpereira/sistema-apoio-decisao-pequenos-negocios/wiki).
+Documentação técnica: [Wiki do projeto](https://github.com/Yurijpereira/sistema-apoio-decisao-pequenos-negocios/wiki).
 
 > O texto original abaixo registra a proposta inicial e foi preservado como
 > histórico. Funcionalidades e resultados pretendidos ali não constituem uma
