@@ -341,12 +341,14 @@ Com PostgreSQL iniciado e o build pronto, execute:
 npm run demo
 ```
 
-Abra `http://127.0.0.1:3001/sugestoes?to=2026-10-14`. A porta **3001** precisa estar
-livre. O comando cria um schema temporário no PostgreSQL e aplica as migrações,
+Abra o endereço informado no terminal (porta padrão **3001**, que precisa estar
+livre). A data final é **ontem em São Paulo**, recalculada a cada execução; o
+cenário principal usa os 14 dias encerrados mais recentes. O comando cria um
+schema temporário no PostgreSQL e aplica as migrações,
 separando os dados fictícios dos registros principais. Não é necessário executar
 `db:seed` no banco principal para usar essa demonstração.
 
-Mantenha a mesma aba e a data final **14/10/2026**. Confira os registros, marque
+Mantenha a mesma aba e a data final indicada no terminal. Confira os registros, marque
 a confirmação e clique em **Atualizar análise**. Depois de cada correção, use
 os atalhos para voltar à mesma análise, confira, confirme e atualize novamente.
 
@@ -361,6 +363,36 @@ os atalhos para voltar à mesma análise, confira, confirme e atualize novamente
 4. Altere o cadastro do produto para preço de **R$ 10** e custo de **R$ 8**.
    O aviso do cadastro deixa de aparecer e restam **zero sugestões**, preservando
    os valores das vendas.
+
+A carga inclui **27 produtos, 31 vendas e 26 despesas fictícios**. O catálogo
+varia pães, bolos, salgados e bebidas, com preços e custos distintos. Há produtos
+ativos/inativo, itens para busca e mais de uma página de produtos, vendas e
+despesas (amplie o filtro para abranger os cenários). Os formulários permitem
+cadastrar, corrigir, desativar/reativar produtos e remover despesas; dados antigos
+do banco principal não são sobrescritos.
+
+O terminal também informa os links de outros cenários:
+
+| Cenário | Resultado histórico esperado após confirmação |
+| --- | --- |
+| Semana principal mais recente | Quatro sugestões iniciais e roteiro 4→3→1→0 |
+| Critérios não atingidos | Nenhum dos três critérios históricos gera alerta |
+| Margem parcial | Um produto tem base suficiente e outro apenas uma venda |
+| Receita anterior pequena | Receita anterior de R$ 30; comparação de queda fica indisponível |
+| Receita zero | Vendas registradas a preço zero; percentuais sem base ficam indisponíveis |
+| Semana sem registros | Dados insuficientes; não representa negócio saudável |
+| Período aberto | As regras históricas aguardam encerramento do período |
+
+O aviso do cadastro atual é independente desses períodos e pode continuar aparecendo
+até você corrigir o produto no roteiro. Para apresentar confirmação pendente,
+desmarque a confirmação e atualize. Os cenários auxiliares ocupam semanas anteriores
+sem misturar valores com o período principal.
+
+Se outra aplicação já estiver usando a porta padrão, escolha outra porta local:
+
+```bash
+npm run demo -- --port 3002
+```
 
 O terminal apresenta o mesmo roteiro. Encerre com **Ctrl+C** para limpar o schema
 temporário. Uma nova execução inicia o cenário original em outro schema.
@@ -400,8 +432,8 @@ Com o build pronto e PostgreSQL local disponível:
 npm run test:integration
 ```
 
-Encerre `npm run demo` antes de executar essa suíte, pois um teste utiliza a porta
-3001. As verificações de integração utilizam schemas temporários isolados e
+O teste do ciclo da demo utiliza a porta **3116**; mantenha-a livre. A demonstração
+na porta 3001 pode continuar aberta. As integrações utilizam schemas temporários isolados e
 exercitam produtos, operações, sugestões, acesso local, observabilidade e demo.
 Não são testes de validação com usuários reais.
 

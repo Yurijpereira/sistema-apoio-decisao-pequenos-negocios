@@ -1,9 +1,15 @@
-import { seedDemo } from './demo-data.ts'
+import { parseArgs } from 'node:util'
+import { seedPresentation } from './presentation-data.ts'
 import { getPrisma } from '../server/utils/prisma.ts'
 import { localTestServer } from './local-test-server.ts'
 
 async function main(): Promise<void> {
-  const server = localTestServer(3001)
+  const { values } = parseArgs({ options: { port: { type: 'string', default: '3001' } } })
+  const port = Number(values.port)
+  if (!/^\d{4,5}$/.test(values.port) || !Number.isInteger(port) || port < 1024 || port > 65535) {
+    throw new Error('Porta local inválida.')
+  }
+  const server = localTestServer(port)
   let finish: () => void = () => {}
   const stopped = new Promise<void>((resolve) => {
     finish = resolve
@@ -12,14 +18,14 @@ async function main(): Promise<void> {
   process.once('SIGTERM', finish)
   try {
     await server.start()
-    await seedDemo(getPrisma())
+    const plan = await seedPresentation(getPrisma(), new Date())
     console.log(
       'Demonstração local com dados exclusivamente fictícios, em um schema temporário separado.',
     )
-    console.log(`${server.base}/sugestoes?to=2026-10-14`)
+    console.log(`${server.base}/sugestoes?to=${plan.to}`)
     console.log('Roteiro de demonstração: simulação de correções de lançamentos fictícios.')
     console.log(
-      '1. Confira e confirme as semanas de 01–07 e 08–14/10/2026: margem bruta estimada 20%, despesas/receita 65%, variação de receita −25%. São quatro sugestões, incluindo o aviso independente do cadastro.',
+      `1. Confira e confirme as semanas de ${plan.previous.from} a ${plan.previous.to} e ${plan.current.from} a ${plan.current.to}: margem bruta estimada 20%, despesas/receita 65%, variação de receita −25%. São quatro sugestões, incluindo o aviso independente do cadastro.`,
     )
     console.log(
       '2. Pelo cartão de despesas, corrija a despesa fictícia de R$ 487,50 para R$ 300,00. Volte, confira e confirme novamente: despesas/receita 65% → 40%; somente o aviso de despesas deixa de aparecer.',
@@ -32,6 +38,13 @@ async function main(): Promise<void> {
     )
     console.log(
       'O comparativo usa as consultas da mesma semana nesta aba. Ausência de sugestão não comprova saúde financeira; a simulação não demonstra resultado real do negócio.',
+    )
+    console.log('Outros cenários: escolha a data, confira os registros, confirme e atualize.')
+    for (const scenario of plan.scenarios.slice(1)) {
+      console.log(`${scenario.label}: ${server.base}/sugestoes?to=${scenario.to}`)
+    }
+    console.log(
+      'Produtos: busca, duas páginas, produto inativo para reativar e formulários para cadastrar/editar/desativar. Vendas/despesas: amplie o filtro para percorrer os cenários, paginação, correção e remoção de despesas. Todos os dados são fictícios. O aviso de cadastro independe da semana; ajuste-o no roteiro para obter zero avisos.',
     )
     console.log(
       'Ctrl+C encerra o servidor e remove somente o schema temporário desta demonstração.',
@@ -46,7 +59,7 @@ async function main(): Promise<void> {
 
 main().catch(() => {
   console.error(
-    'Não foi possível executar a demonstração. Confira o PostgreSQL local, o build e a disponibilidade da porta 3001.',
+    'Não foi possível executar a demonstração. Confira o PostgreSQL local, o build e a porta local informada (padrão 3001).',
   )
   process.exitCode = 1
 })

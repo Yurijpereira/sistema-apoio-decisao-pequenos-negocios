@@ -63,7 +63,7 @@ try {
 
   await server.api(`expenses/${DEMO_EXPENSE_ID}`, 'PUT', {
     date: '2026-10-14',
-    category: 'DEMO · Energia fictícia',
+    category: 'Energia',
     amountCents: 30000,
     description: null,
   })
@@ -94,7 +94,7 @@ try {
   assert.equal(corrected.productNameSnapshot, sale.productNameSnapshot)
 
   await server.api(`products/${DEMO_PRODUCT_ID}`, 'PUT', {
-    name: 'DEMO · Pão integral fictício',
+    name: 'Pão integral',
     salePriceCents: 1000,
     unitCostCents: 800,
   })

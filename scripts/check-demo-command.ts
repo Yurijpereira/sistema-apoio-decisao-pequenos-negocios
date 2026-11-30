@@ -5,22 +5,25 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { setTimeout } from 'node:timers/promises'
 import { getPrisma } from '../server/utils/prisma.ts'
-import { DEMO_EXPENSE_ID } from './demo-data.ts'
+import { DEMO_EXPENSE_ID, DEMO_PRODUCT_ID, DEMO_SALE_IDS } from './demo-data.ts'
+import { presentationPlan } from './presentation-data.ts'
 import { object } from './local-test-server.ts'
 
 // Somente leitura no schema original; todas as gravações são feitas pela demo isolada.
 const connection = new URL(process.env.DATABASE_URL ?? '')
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(connection.hostname))
 const db = getPrisma()
-const base = 'http://127.0.0.1:3001'
-const analysisPath = '/api/suggestions?to=2026-10-14&recordsComplete=true'
+const portNumber = 3116
+const base = `http://127.0.0.1:${portNumber}`
+const plan = presentationPlan(new Date())
+const analysisPath = `/api/suggestions?to=${plan.to}&recordsComplete=true`
 interface DemoProcess {
   child: ChildProcess
   output: () => string
   exited: Promise<{ code: number | null; signal: NodeJS.Signals | null }>
 }
 function launch(): DemoProcess {
-  const child = spawn(process.execPath, ['scripts/demo-local.ts'], {
+  const child = spawn(process.execPath, ['scripts/demo-local.ts', '--port', String(portNumber)], {
     env: process.env,
     stdio: ['ignore', 'pipe', 'pipe'],
   })
@@ -50,7 +53,7 @@ async function deadline<T>(operation: Promise<T>): Promise<T> {
 async function ready(demo: DemoProcess): Promise<void> {
   for (let attempt = 0; attempt < 150; attempt++) {
     if (
-      demo.output().includes(`${base}/sugestoes?to=2026-10-14`) &&
+      demo.output().includes(`${base}/sugestoes?to=${plan.to}`) &&
       demo.output().includes('Ctrl+C')
     ) {
       return
@@ -75,12 +78,25 @@ async function schemas(): Promise<string[]> {
   >`SELECT schema_name FROM information_schema.schemata WHERE schema_name LIKE 'visaoativa_test_%' ORDER BY schema_name`
   return rows.map((row) => row.schema_name)
 }
-async function report(): Promise<Record<string, unknown>> {
-  const response = await fetch(base + analysisPath, { signal: AbortSignal.timeout(10000) })
+async function report(path = analysisPath): Promise<Record<string, unknown>> {
+  const response = await fetch(base + path, { signal: AbortSignal.timeout(10000) })
   assert.equal(response.status, 200)
   assert.equal(response.headers.get('cache-control'), 'no-store')
   const value: unknown = await response.json()
   return object(value)
+}
+async function update(path: string, data: Record<string, unknown>): Promise<void> {
+  const response = await fetch(`${base}/api/${path}`, {
+    method: 'PUT',
+    headers: { origin: base, 'content-type': 'application/json' },
+    body: JSON.stringify(data),
+    signal: AbortSignal.timeout(10000),
+  })
+  assert.equal(response.status, 200)
+}
+function ruleIds(value: Record<string, unknown>): unknown[] {
+  assert.ok(Array.isArray(value.suggestions))
+  return value.suggestions.map((item: unknown) => object(item).ruleId)
 }
 function newSchema(before: string[], after: string[]): string {
   assert.ok(
@@ -99,10 +115,12 @@ try {
   // Uma demo já aberta não pode ser confundida com o processo sob teste.
   const port = createServer()
   try {
-    port.listen(3001, '127.0.0.1')
+    port.listen(portNumber, '127.0.0.1')
     await once(port, 'listening')
   } catch {
-    throw new Error('Encerre a demonstração na porta 3001 antes de executar este teste.')
+    throw new Error(
+      `A porta ${portNumber} está ocupada; encerre somente um teste anterior nessa porta.`,
+    )
   } finally {
     if (port.listening) {
       await new Promise<void>((resolve) => port.close(() => resolve()))
@@ -119,6 +137,68 @@ try {
   assert.equal(object(initial.previousSummary).revenueCents, 100000)
   assert.ok(Array.isArray(initial.suggestions))
   assert.equal(initial.suggestions.length, 4)
+  assert.deepEqual(initial.period, plan.current)
+  assert.deepEqual(initial.previousPeriod, plan.previous)
+  const expectedStatuses = [
+    ['no-alert', 'no-alert', 'no-alert'],
+    ['partial', 'no-alert', 'no-alert'],
+    ['no-alert', 'no-alert', 'insufficient-data'],
+    ['insufficient-data', 'insufficient-data', 'insufficient-data'],
+    ['insufficient-data', 'insufficient-data', 'insufficient-data'],
+    ['open-period', 'open-period', 'open-period'],
+  ]
+  for (const [index, scenario] of plan.scenarios.slice(1).entries()) {
+    const value = await report(`/api/suggestions?to=${scenario.to}&recordsComplete=true`)
+    assert.ok(Array.isArray(value.analyses))
+    assert.deepEqual(
+      value.analyses.map((analysis: unknown) => object(analysis).status),
+      expectedStatuses[index],
+      scenario.label,
+    )
+    assert.ok(Array.isArray(value.suggestions))
+    assert.deepEqual(
+      value.suggestions.map((item: unknown) => object(item).ruleId),
+      ['BELOW_COST'],
+    )
+  }
+  const unconfirmed = await report(`/api/suggestions?to=${plan.to}`)
+  assert.ok(Array.isArray(unconfirmed.suggestions))
+  assert.equal(unconfirmed.suggestions.length, 1)
+  const from = plan.scenarios[5]?.to
+  assert.ok(from)
+  for (const path of [
+    '/api/products?page=1',
+    `/api/sales?from=${from}&to=${plan.to}&page=1`,
+    `/api/expenses?from=${from}&to=${plan.to}&page=1`,
+  ]) {
+    const firstPage = await report(path)
+    assert.ok(Array.isArray(firstPage.items))
+    assert.equal(firstPage.items.length, 20)
+    const secondPage = await report(path.replace('page=1', 'page=2'))
+    assert.ok(Array.isArray(secondPage.items) && secondPage.items.length > 0)
+    const field = path.startsWith('/api/products')
+      ? 'name'
+      : path.startsWith('/api/sales')
+        ? 'productNameSnapshot'
+        : 'category'
+    for (const item of [...firstPage.items, ...secondPage.items]) {
+      const name = object(item)[field]
+      assert.equal(typeof name, 'string')
+      assert.doesNotMatch(String(name), /\bDEMO\b|fictíci[oa]/i)
+    }
+  }
+  const inactive = await report('/api/products?status=inactive')
+  assert.equal(inactive.total, 1)
+  const search = await report('/api/products?search=Croissant')
+  assert.equal(search.total, 1)
+  const catalog = await report('/api/products')
+  assert.ok(Array.isArray(catalog.items))
+  assert.ok(new Set(catalog.items.map((item: unknown) => object(item).salePriceCents)).size >= 10)
+  assert.ok(
+    catalog.items.every(
+      (item: unknown) => !String(object(item).name).includes('Produto para cadastro'),
+    ),
+  )
   assert.match(first.output(), /Roteiro de demonstração/)
   assert.doesNotMatch(first.output(), /postgresql:\/\/|password=|scrypt:/i)
 
@@ -131,19 +211,39 @@ try {
   assert.deepEqual(await schemas(), [...before, firstSchema].sort())
   assert.deepEqual(await report(), initial)
 
-  const correction = await fetch(`${base}/api/expenses/${DEMO_EXPENSE_ID}`, {
-    method: 'PUT',
-    headers: { origin: base, 'content-type': 'application/json' },
-    body: JSON.stringify({
-      date: '2026-10-14',
-      category: 'DEMO · Energia fictícia',
-      amountCents: 30000,
-      description: null,
-    }),
-    signal: AbortSignal.timeout(10000),
+  await update(`expenses/${DEMO_EXPENSE_ID}`, {
+    date: plan.to,
+    category: 'Energia',
+    amountCents: 30000,
+    description: null,
   })
-  assert.equal(correction.status, 200)
-  assert.equal(object((await report()).summary).expenseRevenuePercent, 40)
+  const afterExpense = await report()
+  assert.equal(object(afterExpense.summary).expenseRevenuePercent, 40)
+  assert.equal(ruleIds(afterExpense).length, 3)
+  const saleId = DEMO_SALE_IDS[3]
+  assert.ok(saleId)
+  await update(`sales/${saleId}`, {
+    productId: DEMO_PRODUCT_ID,
+    date: plan.current.from,
+    quantity: 25,
+    unitPriceCents: 2000,
+    unitCostCents: 800,
+  })
+  const afterSale = await report()
+  assert.deepEqual(ruleIds(afterSale), ['BELOW_COST'])
+  assert.equal(object(afterSale.summary).grossMarginPercent, 40)
+  assert.equal(object(afterSale.summary).revenueCents, 100000)
+  const salesPath = `/api/sales?from=${plan.current.from}&to=${plan.to}`
+  const historicalSales = await report(salesPath)
+  await update(`products/${DEMO_PRODUCT_ID}`, {
+    name: 'Pão integral',
+    salePriceCents: 1000,
+    unitCostCents: 800,
+  })
+  const afterCatalog = await report()
+  assert.deepEqual(ruleIds(afterCatalog), [])
+  assert.deepEqual(afterCatalog.summary, afterSale.summary)
+  assert.deepEqual(await report(salesPath), historicalSales)
   await stop(first, 'SIGINT')
   assert.deepEqual(await schemas(), before)
 
@@ -163,12 +263,17 @@ try {
       {
         verifiedAt: new Date().toISOString(),
         initial,
+        afterExpense,
+        afterSale,
+        afterCatalog,
         firstSchema,
         secondSchema,
         portCollisionSafe: true,
         preexistingSchemasPreserved: true,
         correctionObserved: true,
         freshRestartVerified: true,
+        recentDatesAndScenariosVerified: true,
+        paginationSearchAndInactiveProductVerified: true,
         sigintCleanup: true,
         sigtermCleanup: true,
       },
