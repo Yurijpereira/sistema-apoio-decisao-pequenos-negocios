@@ -11,7 +11,8 @@
   background: #f5f7fb;
   font-synthesis: none;
   line-height: 1.6;
-  font-size: 15px;
+  /* Base de 18px no padrão do navegador, respeitando a preferência de fonte do usuário. */
+  font-size: 112.5%;
   --navy: #14233d;
   --accent: #315acb;
   --accent-hover: #2447a9;
@@ -148,7 +149,7 @@ h3 {
 }
 h1 {
   margin: 0.6rem 0 0.85rem;
-  font-size: clamp(1.9rem, 3vw, 2.6rem);
+  font-size: clamp(1.9rem, 3.6vw, 2.6rem);
   line-height: 1.2;
   letter-spacing: -0.045em;
   font-weight: 700;
@@ -816,7 +817,7 @@ button.modal-close {
 .kpi-grid dd {
   color: var(--heading);
   margin: 0.6rem 0 0.35rem;
-  font-size: clamp(1.15rem, 1.7vw, 1.6rem);
+  font-size: clamp(1.15rem, 2.04vw, 1.6rem);
   font-weight: 650;
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
@@ -877,7 +878,7 @@ button.modal-close {
   .record-fields input,
   .record-fields select,
   .search-input input {
-    font-size: max(1rem, 16px);
+    font-size: max(1rem, 19.2px);
   }
   .app-shell {
     grid-template-columns: minmax(0, 1fr);
@@ -1004,7 +1005,7 @@ button.modal-close {
 }
 .home-intro h1 {
   max-width: 21ch;
-  font-size: clamp(2rem, 3.4vw, 3.1rem);
+  font-size: clamp(2rem, 4.08vw, 3.1rem);
   line-height: 1.18;
 }
 .home-intro .intro {

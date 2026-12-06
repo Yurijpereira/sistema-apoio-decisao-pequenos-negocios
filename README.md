@@ -430,6 +430,26 @@ métrica (linhas, funções, branches e statements) são **75% no backend e 25% 
 frontend**. Cobertura mede execução do código nos testes, não adequação dos
 limiares ao negócio ou utilidade comprovada das sugestões.
 
+#### Resultados dos testes
+
+Resultado local de **05/12/2026**: **177 testes aprovados**, em 28 arquivos
+(102 testes de servidor e 75 de componentes), sem falhas ou testes ignorados.
+Os dados foram extraídos dos relatórios JSON do Vitest e da cobertura V8.
+
+![Resultados dos testes: 177 aprovados; cobertura de linhas de 97% no backend e 92,95% no frontend.](.github/assets/test-results.png)
+
+| Métrica de cobertura | Backend — meta 75% | Frontend — meta 25% |
+| --- | --- | --- |
+| Linhas | 97,00% | 92,95% |
+| Statements | 97,10% | 93,02% |
+| Funções | 99,13% | 89,58% |
+| Branches | 93,76% | 92,58% |
+
+O gráfico registra essa execução local de testes unitários e de componentes;
+não inclui as integrações com PostgreSQL nem o audit de dependências e não
+representa aprovação integral do pipeline. Para obter resultados atuais,
+execute `npm run test:coverage`.
+
 Com o build pronto e PostgreSQL local disponível:
 
 ```bash
