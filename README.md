@@ -9,6 +9,11 @@ Documentação técnica: [Wiki do projeto](https://github.com/Yurijpereira/siste
 > histórico. Funcionalidades e resultados pretendidos ali não constituem uma
 > declaração de entrega; as seções seguintes descrevem a implementação atual.
 
+## Demonstração do sistema
+
+[Assista à demonstração do VisãoAtiva](https://youtu.be/ZLrATAt-Qh0) para conhecer
+o fluxo de registro de produtos, vendas e despesas e consultar as sugestões do sistema.
+
 <details>
 <summary>Proposta original do projeto (histórico)</summary>
 
